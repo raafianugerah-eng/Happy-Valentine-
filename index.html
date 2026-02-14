@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Special | For You 💝</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pacifico&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pink: {
+                            50: '#ffeef8',
+                            100: '#ffd6e8',
+                            200: '#ffb3d9',
+                            300: '#ff8fc7',
+                            400: '#ff6b9d',
+                            500: '#ff4785',
+                            600: '#ff1a6b',
+                        }
+                    },
+                    fontFamily: {
+                        'poppins': ['Poppins', 'sans-serif'],
+                        'pacifico': ['Pacifico', 'cursive'],
+                        'hand': ['Great Vibes', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #ffeef8 0%, #ffd6e8 50%, #ffb3d9 100%);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Loading Screen - Fixed */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffeef8 0%, #ffd6e8 50%, #ffb3d9 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-heart {
+            font-size: 80px;
+            animation: heartbeat 1.2s ease-in-out infinite;
+            filter: drop-shadow(0 4px 8px rgba(255, 107, 157, 0.4));
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* Floating Hearts Background */
+        .floating-heart {
+            position: fixed;
+            color: rgba(255, 107, 157, 0.3);
+            animation: float 15s infinite linear;
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        /* Polaroid Effect */
+        .polaroid {
+            background: white;
+            padding: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1), 0 10px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
+        .polaroid:hover {
+            transform: scale(1.05) rotate(var(--rotate));
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        /* Envelope 3D */
+        .envelope-container {
+            perspective: 1000px;
+        }
+        .envelope {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .envelope.open {
+            transform: rotateX(180deg);
+        }
+        .envelope-front {
+            backface-visibility: hidden;
+        }
+        .envelope-back {
+            backface-visibility: hidden;
+            transform: rotateX(180deg);
+        }
+
+        /* Gift Box */
+        .gift-box {
+            transform-style: preserve-3d;
+            transition: transform 0.3s;
+        }
+        .gift-box:hover {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+        .gift-lid {
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform-origin: top;
+        }
+        .gift-open .gift-lid {
+            transform: rotateX(-110deg);
+        }
+
+        /* Game Canvas - Optimized for 60FPS */
+        #gameCanvas {
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            touch-action: none;
+            display: block;
+        }
+
+        /* Menu Icons */
+        .menu-icon {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .menu-icon:hover {
+            transform: translateY(-5px);
+        }
+        .menu-icon:hover i {
+            animation: icon-bounce 0.6s ease;
+        }
+        @keyframes icon-bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* Lightbox */
+        .lightbox {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .lightbox.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Spotify Custom */
+        .spotify-card {
+            background: linear-gradient(135deg, #1db954 0%, #1ed760 100%);
+        }
+
+        /* Sparkles */
+        .sparkle {
+            position: absolute;
+            color: #ffd700;
+            animation: sparkle 2s infinite;
+        }
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Section Transitions */
+        .section {
+            display: none;
+            opacity: 0;
+        }
+        .section.active {
+            display: flex;
+            animation: fadeIn 0.5s forwards;
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Flower Animation */
+        .flower {
+            position: absolute;
+            font-size: 24px;
+            animation: fall linear forwards;
+            will-change: transform;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+
+        /* Close Button for Letter */
+        .close-letter-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        .close-letter-btn:hover {
+            transform: scale(1.1);
+            background: white;
+        }
+
+        /* Smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,107,157,0.5);
+            border-radius: 4px;
+        }
+
+        /* Loading text animation */
+        .loading-text {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Loading Screen - Fixed No Bug -->
+    <div id="loading">
+        <div class="loader-heart">💗</div>
+        <p class="font-pacifico text-3xl text-pink-600 mt-6 loading-text">Loading Love...</p>
+        <p class="mt-4 text-lg text-pink-500 font-hand">From Aafi 💝</p>
+    </div>
+
+    <!-- Floating Hearts Background -->
+    <div id="hearts-container"></div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 container mx-auto px-4 py-8 min-h-screen flex flex-col items-center justify-center">
+
+        <!-- MENU SECTION -->
+        <section id="menu" class="section active flex-col items-center w-full max-w-4xl">
+            <div class="text-center mb-12 relative">
+                <div class="sparkle left-0 top-0 text-2xl">✨</div>
+                <div class="sparkle right-0 top-0 text-2xl" style="animation-delay: 0.5s">✨</div>
+                <h1 class="font-pacifico text-5xl md:text-7xl text-pink-600 mb-2 drop-shadow-lg">Happy Valentine's Day!</h1>
+                <p class="font-poppins text-pink-500 text-lg animate-pulse">CLICK ME! 💝</p>
+                <p class="mt-2 text-pink-400 font-hand text-2xl">From Aafi</p>
+            </div>
+
+            <div class="glass rounded-3xl p-8 md:p-12 w-full max-w-2xl">
+                <div class="grid grid-cols-2 gap-6 md:gap-8">
+                    <!-- Gallery -->
+                    <button onclick="showSection('gallery')" class="menu-icon group bg-white/50 hover:bg-white rounded-2xl p-6 flex flex-col items-center gap-3 shadow-lg hover:shadow-xl transition-all">
+                        <div class="w-16 h-16 bg-pink-400 rounded-full flex items-center justify-center text-white text-2xl group-hover:bg-pink-500 transition-colors">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <span class="font-semibold text-gray-700">Memories</span>
+                    </button>
+
+                    <!-- Playlist -->
+                    <button onclick="showSection('playlist')" class="menu-icon group bg-white/50 hover:bg-white rounded-2xl p-6 flex flex-col items-center gap-3 shadow-lg hover:shadow-xl transition-all">
+                        <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center text-white text-2xl group-hover:bg-green-600 transition-colors">
+                            <i class="fas fa-headphones"></i>
+                        </div>
+                        <span class="font-semibold text-gray-700">Our Playlist</span>
+                    </button>
+
+                    <!-- Love Letter -->
+                    <button onclick="showSection('letter')" class="menu-icon group bg-white/50 hover:bg-white rounded-2xl p-6 flex flex-col items-center gap-3 shadow-lg hover:shadow-xl transition-all">
+                        <div class="w-16 h-16 bg-red-400 rounded-full flex items-center justify-center text-white text-2xl group-hover:bg-red-500 transition-colors">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <span class="font-semibold text-gray-700">Love Letter</span>
+                    </button>
+
+                    <!-- Gift -->
+                    <button onclick="showSection('gift')" class="menu-icon group bg-white/50 hover:bg-white rounded-2xl p-6 flex flex-col items-center gap-3 shadow-lg hover:shadow-xl transition-all">
+                        <div class="w-16 h-16 bg-yellow-400 rounded-full flex items-center justify-center text-white text-2xl group-hover:bg-yellow-500 transition-colors">
+                            <i class="fas fa-gift"></i>
+                        </div>
+                        <span class="font-semibold text-gray-700">Surprise</span>
+                    </button>
+                </div>
+
+                <!-- Game Button Special -->
+                <button onclick="showSection('game')" class="mt-8 w-full bg-gradient-to-r from-pink-400 to-pink-600 text-white rounded-2xl p-4 flex items-center justify-center gap-3 shadow-lg hover:shadow-xl hover:scale-105 transition-all font-semibold">
+                    <i class="fas fa-gamepad text-xl"></i>
+                    <span>Play Flappy Love Game</span>
+                    <span class="bg-white text-pink-600 px-2 py-1 rounded text-xs">NEW</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- GAME SECTION -->
+        <section id="game" class="section flex-col items-center w-full max-w-4xl">
+            <div class="glass rounded-3xl p-6 w-full max-w-2xl relative">
+                <button onclick="showSection('menu')" class="absolute top-4 left-4 z-20 bg-white/80 hover:bg-white p-2 rounded-full shadow-lg transition-all">
+                    <i class="fas fa-arrow-left text-pink-600"></i>
+                </button>
+                
+                <h2 class="font-pacifico text-3xl text-center text-pink-600 mb-4">Flappy Love</h2>
+                
+                <div class="relative rounded-2xl overflow-hidden shadow-2xl bg-sky-200">
+                    <canvas id="gameCanvas" width="400" height="600" class="w-full h-auto"></canvas>
+                    
+                    <!-- UI Overlay -->
+                    <div id="gameUI" class="absolute inset-0 flex flex-col items-center justify-center bg-black/40 text-white">
+                        <p class="text-2xl font-bold mb-2">Collect 3 Hearts to Win!</p>
+                        <p class="text-sm mb-4">Tap or Space to fly</p>
+                        <button id="startBtn" onclick="startGame()" class="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-full font-bold shadow-lg transform hover:scale-110 transition-all">
+                            START GAME
+                        </button>
+                    </div>
+
+                    <!-- Win Screen -->
+                    <div id="winScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/60 text-white z-30">
+                        <h3 class="text-4xl font-pacifico text-yellow-300 mb-4">YOU WON! 💝</h3>
+                        <p class="mb-6 text-lg">You collected all the love!</p>
+                        <button onclick="showSection('menu'); triggerConfetti();" class="bg-gradient-to-r from-pink-400 to-pink-600 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:scale-110 transition-all">
+                            NEXT >>
+                        </button>
+                    </div>
+
+                    <!-- Score -->
+                    <div class="absolute top-4 right-4 bg-white/90 px-4 py-2 rounded-full shadow-lg">
+                        <span id="heartCount" class="text-pink-600 font-bold text-xl">0/3 ❤️</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GALLERY SECTION -->
+        <section id="gallery" class="section flex-col items-center w-full max-w-5xl">
+            <div class="glass rounded-3xl p-8 w-full">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="font-pacifico text-4xl text-pink-600">We keep this love in a photograph</h2>
+                    <button onclick="showSection('menu')" class="bg-white/80 hover:bg-white p-3 rounded-full shadow-lg transition-all">
+                        <i class="fas fa-home text-pink-600 text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Photo 1 - Library Date -->
+                    <div class="polaroid cursor-pointer" style="--rotate: -3deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/3mNtmSzm/retouch-2026020718334269.jpg" alt="Library Date" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Library Date 📚</p>
+                    </div>
+                    <!-- Photo 2 - Vintage Hunting Date -->
+                    <div class="polaroid cursor-pointer" style="--rotate: 2deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/QjmQytvG/IMG-20260207-123126.jpg" alt="Vintage Hunting Date" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Vintage Hunting 🎯</p>
+                    </div>
+                    <!-- Photo 3 - Art Gallery Date -->
+                    <div class="polaroid cursor-pointer" style="--rotate: -2deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/B2FzkXPr/IMG-20260207-WA0010.jpg" alt="Art Gallery Date" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Art Gallery 🎨</p>
+                    </div>
+                    <!-- Photo 4 - Pacarku yang cantik -->
+                    <div class="polaroid cursor-pointer" style="--rotate: 3deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/PGsfZSM4/IMG-20260208-WA0030.jpg" alt="Pacarku yang cantik" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Pacarku yang Cantik 💕</p>
+                    </div>
+                    <!-- Photo 5 - Senyuman yang manis -->
+                    <div class="polaroid cursor-pointer" style="--rotate: -1deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/pBBVjbdq/IMG-20260205-WA0017.jpg" alt="Senyuman yang manis" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Senyuman Manis 😊</p>
+                    </div>
+                    <!-- Photo 6 - Bidadari yang lucu -->
+                    <div class="polaroid cursor-pointer" style="--rotate: 4deg" onclick="openLightbox(this)">
+                        <img src="https://i.ibb.co.com/PZS9mRKY/IMG-20260204-WA0044.jpg" alt="Bidadari yang lucu" class="w-full h-64 object-cover rounded bg-gray-200" loading="lazy">
+                        <p class="text-center mt-3 font-hand text-xl text-gray-600">Bidadari Lucu 👼</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PLAYLIST SECTION -->
+        <section id="playlist" class="section flex-col items-center w-full max-w-3xl">
+            <div class="glass rounded-3xl p-8 w-full">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-pacifico text-4xl text-pink-600 flex items-center gap-3">
+                        Our Playlist <i class="fas fa-music animate-bounce"></i>
+                    </h2>
+                    <button onclick="showSection('menu')" class="bg-white/80 hover:bg-white p-3 rounded-full shadow-lg transition-all">
+                        <i class="fas fa-home text-pink-600 text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="spotify-card rounded-2xl p-6 text-white shadow-xl mb-6">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-20 h-20 bg-black/20 rounded-lg flex items-center justify-center overflow-hidden">
+                            <i class="fas fa-compact-disc text-4xl animate-spin" style="animation-duration: 3s"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-xl">Our Special Songs</h3>
+                            <p class="text-sm opacity-90">5 Lagu Pilihan Aafi</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3" id="trackList">
+                        <!-- Tracks will be generated by JS -->
+                    </div>
+
+                    <div class="mt-6 flex items-center gap-4">
+                        <button onclick="togglePlay()" id="playBtn" class="w-12 h-12 bg-white text-green-600 rounded-full flex items-center justify-center hover:scale-110 transition shadow-lg">
+                            <i class="fas fa-play ml-1"></i>
+                        </button>
+                        <div class="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
+                            <div id="progressBar" class="h-full bg-white w-0 rounded-full transition-all duration-300"></div>
+                        </div>
+                        <span id="currentTime" class="text-xs">0:00 / 3:45</span>
+                    </div>
+                </div>
+
+                <!-- Spotify Embed Player -->
+                <div class="bg-black/5 rounded-xl p-4">
+                    <p class="text-sm text-gray-600 mb-2 text-center font-semibold">Now Playing on Spotify</p>
+                    <iframe id="spotifyPlayer" style="border-radius:12px" src="https://open.spotify.com/embed/track/27xvsEVJolDpEDy5PtD0hq?utm_source=generator" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                </div>
+            </div>
+        </section>
+
+        <!-- LOVE LETTER SECTION -->
+        <section id="letter" class="section flex-col items-center w-full max-w-2xl">
+            <div class="w-full relative">
+                <button onclick="showSection('menu')" class="mb-6 bg-white/80 hover:bg-white p-3 rounded-full shadow-lg transition-all z-10 relative">
+                    <i class="fas fa-home text-pink-600 text-xl"></i>
+                </button>
+
+                <div class="envelope-container w-full max-w-lg mx-auto cursor-pointer" id="envelopeWrapper">
+                    <div class="envelope relative w-full aspect-[4/3]" id="envelope">
+                        <!-- Back (The Letter Content) -->
+                        <div class="envelope-back absolute inset-0 bg-red-100 rounded-lg shadow-2xl flex items-center justify-center border-4 border-red-800/20">
+                            <!-- Close Button -->
+                            <button onclick="closeLetter(event)" class="close-letter-btn">
+                                <i class="fas fa-times text-red-500"></i>
+                            </button>
+                            
+                            <div class="bg-white p-8 rounded shadow-lg max-w-sm transform rotate-1 relative">
+                                <p class="font-hand text-3xl text-gray-800 leading-relaxed" id="letterText"></p>
+                                <div class="mt-6 text-right">
+                                    <p class="font-pacifico text-pink-600 text-xl">From Aafi</p>
+                                    <div class="mt-2 text-red-400 text-4xl animate-pulse">❤️</div>
+                                </div>
+                            </div>
+                            <div class="absolute top-4 right-16 text-red-400/50 text-6xl transform rotate-12">✉️</div>
+                        </div>
+                        
+                        <!-- Front (The Envelope Cover) -->
+                        <div class="envelope-front absolute inset-0 bg-gradient-to-br from-blue-100 to-red-100 rounded-lg shadow-2xl flex items-center justify-center border-4 border-white/50 overflow-hidden" onclick="openLetter()">
+                            <div class="absolute inset-0 opacity-20" style="background: repeating-linear-gradient(45deg, transparent, transparent 10px, #ff0000 10px, #ff0000 20px, transparent 20px, transparent 30px, #0000ff 30px, #0000ff 40px);"></div>
+                            <div class="text-center z-10 pointer-events-none">
+                                <i class="fas fa-envelope text-6xl text-red-400 mb-2 animate-bounce"></i>
+                                <p class="font-pacifico text-2xl text-gray-700">Open Me</p>
+                                <p class="text-sm text-gray-500 mt-2">Click to open</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="letterHint" class="text-center mt-8 text-pink-600 font-semibold animate-pulse">Click the envelope to open</p>
+            </div>
+        </section>
+
+        <!-- GIFT SECTION -->
+        <section id="gift" class="section flex-col items-center w-full max-w-2xl">
+            <div class="text-center w-full relative">
+                <button onclick="showSection('menu')" class="absolute top-0 left-0 bg-white/80 hover:bg-white p-3 rounded-full shadow-lg transition-all">
+                    <i class="fas fa-home text-pink-600 text-xl"></i>
+                </button>
+
+                <h2 class="font-pacifico text-4xl text-pink-600 mb-12 mt-16">A Special Gift For You</h2>
+
+                <div class="relative w-64 h-64 mx-auto cursor-pointer" onclick="openGift()" id="giftBox">
+                    <div class="gift-box absolute inset-0">
+                        <!-- Box Body -->
+                        <div class="absolute bottom-0 w-full h-3/4 bg-gradient-to-b from-yellow-400 to-yellow-600 rounded-lg shadow-2xl flex items-center justify-center">
+                            <div class="w-full h-8 bg-red-500 absolute top-1/2 -translate-y-1/2"></div>
+                            <div class="h-full w-8 bg-red-500 absolute left-1/2 -translate-x-1/2"></div>
+                        </div>
+                        
+                        <!-- Lid -->
+                        <div class="gift-lid absolute top-0 w-full h-1/3 bg-gradient-to-b from-yellow-300 to-yellow-500 rounded-t-lg shadow-lg z-20">
+                            <div class="w-full h-4 bg-red-500 absolute bottom-2"></div>
+                            <div class="h-full w-8 bg-red-500 absolute left-1/2 -translate-x-1/2"></div>
+                            <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-16 h-8 bg-red-600 rounded-full shadow-md"></div>
+                        </div>
+                    </div>
+
+                    <!-- Flowers Container -->
+                    <div id="flowers" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+
+                <div id="giftMessage" class="hidden mt-12 glass rounded-2xl p-8 max-w-md mx-auto transform scale-0 transition-transform duration-500">
+                    <p class="font-hand text-4xl text-pink-600 mb-4">You're the best gift I could ever ask for!</p>
+                    <p class="font-pacifico text-lg text-pink-500 mt-2">From Aafi</p>
+                    <div class="text-6xl animate-bounce mt-4">💝</div>
+                </div>
+
+                <p id="giftHint" class="mt-8 text-pink-600 font-semibold animate-pulse">Click the box to open!</p>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="lightbox fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" onclick="closeLightbox()">
+        <img id="lightboxImg" src="" alt="Full view" class="max-w-full max-h-full rounded-lg shadow-2xl transform scale-95 transition-transform duration-300">
+    </div>
+
+    <script>
+        // Initialize - Fixed Loading Bug
+        document.addEventListener('DOMContentLoaded', function() {
+            createFloatingHearts();
+            initPlaylist();
+            
+            // Simulate loading time then hide
+            setTimeout(function() {
+                const loading = document.getElementById('loading');
+                loading.classList.add('hidden');
+                
+                // Remove from DOM after transition
+                setTimeout(function() {
+                    loading.style.display = 'none';
+                }, 500);
+            }, 2000);
+        });
+
+        // Floating Hearts Background
+        function createFloatingHearts() {
+            const container = document.getElementById('hearts-container');
+            const hearts = ['💕', '💖', '💗', '💓', '💝'];
+            
+            for (let i = 0; i < 15; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'floating-heart';
+                heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                heart.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                heart.style.animationDelay = Math.random() * 10 + 's';
+                container.appendChild(heart);
+            }
+        }
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(function(sec) {
+                sec.classList.remove('active');
+            });
+            
+            const target = document.getElementById(sectionId);
+            target.classList.add('active');
+            
+            if (sectionId === 'game') {
+                resetGame();
+            }
+        }
+
+        // Lightbox
+        function openLightbox(element) {
+            const img = element.querySelector('img');
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightboxImg');
+            
+            lightboxImg.src = img.src;
+            lightbox.classList.add('active');
+            
+            requestAnimationFrame(function() {
+                lightboxImg.style.transform = 'scale(1)';
+            });
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightboxImg');
+            
+            lightboxImg.style.transform = 'scale(0.95)';
+            setTimeout(function() {
+                lightbox.classList.remove('active');
+            }, 300);
+        }
+
+        // Love Letter
+        const letterContent = "I love you more than words could say. Dear You, Happy Valentine's Day! I just want to remind you how much you mean to me. You make my days brighter and my heart happier just by being you. Thank you for all the laughter, the memories, and the love we share. Forever yours...";
+        let letterOpened = false;
+        let typeWriterTimeout;
+
+        function openLetter() {
+            if (letterOpened) return;
+            letterOpened = true;
+            
+            const envelope = document.getElementById('envelope');
+            const text = document.getElementById('letterText');
+            const hint = document.getElementById('letterHint');
+            
+            envelope.classList.add('open');
+            hint.style.display = 'none';
+            
+            setTimeout(function() {
+                typeWriter(text, letterContent, 0);
+            }, 600);
+        }
+
+        function closeLetter(event) {
+            event.stopPropagation();
+            letterOpened = false;
+            
+            if (typeWriterTimeout) clearTimeout(typeWriterTimeout);
+            
+            const envelope = document.getElementById('envelope');
+            const text = document.getElementById('letterText');
+            const hint = document.getElementById('letterHint');
+            
+            envelope.classList.remove('open');
+            text.innerHTML = '';
+            hint.style.display = 'block';
+        }
+
+        function typeWriter(element, text, index) {
+            if (index < text.length && letterOpened) {
+                element.innerHTML += text.charAt(index);
+                typeWriterTimeout = setTimeout(function() {
+                    typeWriter(element, text, index + 1);
+                }, 40);
+            }
+        }
+
+        // Gift Box
+        function openGift() {
+            const box = document.getElementById('giftBox');
+            const message = document.getElementById('giftMessage');
+            const hint = document.getElementById('giftHint');
+            const flowers = document.getElementById('flowers');
+            
+            box.classList.add('gift-open');
+            hint.style.display = 'none';
+            
+            const flowerEmojis = ['🌹', '🌸', '🌺', '🌷', '💐', '🌻'];
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(function() {
+                    const flower = document.createElement('div');
+                    flower.className = 'flower';
+                    flower.textContent = flowerEmojis[Math.floor(Math.random() * flowerEmojis.length)];
+                    flower.style.left = Math.random() * 100 + '%';
+                    flower.style.top = '-50px';
+                    flower.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    flowers.appendChild(flower);
+                    
+                    setTimeout(function() {
+                        flower.remove();
+                    }, 4000);
+                }, i * 80);
+            }
+            
+            setTimeout(function() {
+                message.classList.remove('hidden');
+                requestAnimationFrame(function() {
+                    message.style.transform = 'scale(1)';
+                    triggerConfetti();
+                });
+            }, 600);
+        }
+
+        // Confetti
+        function triggerConfetti() {
+            const duration = 3000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ff6b9d', '#ffd6e8', '#ff0000', '#ffffff']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ff6b9d', '#ffd6e8', '#ff0000', '#ffffff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            })();
+        }
+
+        // Spotify Playlist
+        const tracks = [
+            { id: '27xvsEVJolDpEDy5PtD0hq', title: 'Track 1', artist: 'Spotify Artist', duration: '3:45' },
+            { id: '27xvsEVJolDpEDy5PtD0hq', title: 'Track 2', artist: 'Spotify Artist', duration: '3:20' },
+            { id: '7LPM7izo6bPUrvnI9EJ4em', title: 'Track 3', artist: 'Spotify Artist', duration: '4:12' },
+            { id: '1HNkqx9Ahdgi1Ixy2xkKkL', title: 'Track 4', artist: 'Spotify Artist', duration: '3:55' },
+            { id: '1HNkqx9Ahdgi1Ixy2xkKkL', title: 'Track 5', artist: 'Spotify Artist', duration: '3:30' }
+        ];
+
+        function initPlaylist() {
+            const trackList = document.getElementById('trackList');
+            tracks.forEach(function(track, index) {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-3 bg-white/10 p-3 rounded-lg hover:bg-white/20 transition cursor-pointer group';
+                div.onclick = function() { playTrack(track.id, index); };
+                div.innerHTML = 
+                    '<span class="text-sm w-6">' + (index + 1) + '</span>' +
+                    '<div class="w-10 h-10 bg-black/30 rounded flex items-center justify-center">' +
+                        '<i class="fas fa-music text-white/70"></i>' +
+                    '</div>' +
+                    '<div class="flex-1">' +
+                        '<p class="font-semibold text-sm">' + track.title + '</p>' +
+                        '<p class="text-xs opacity-75">' + track.artist + '</p>' +
+                    '</div>' +
+                    '<span class="text-xs">' + track.duration + '</span>' +
+                    '<i class="fas fa-play opacity-0 group-hover:opacity-100 transition"></i>';
+                trackList.appendChild(div);
+            });
+        }
+
+        let isPlaying = false;
+        let currentTrackIndex = 0;
+        let progressInterval;
+
+        function playTrack(trackId, index) {
+            currentTrackIndex = index;
+            const player = document.getElementById('spotifyPlayer');
+            player.src = 'https://open.spotify.com/embed/track/' + trackId + '?utm_source=generator&autoplay=1';
+            isPlaying = true;
+            updatePlayButton();
+            startProgress();
+        }
+
+        function togglePlay() {
+            const player = document.getElementById('spotifyPlayer');
+            if (isPlaying) {
+                player.src = 'https://open.spotify.com/embed/track/' + tracks[currentTrackIndex].id + '?utm_source=generator';
+                isPlaying = false;
+                clearInterval(progressInterval);
+            } else {
+                player.src = 'https://open.spotify.com/embed/track/' + tracks[currentTrackIndex].id + '?utm_source=generator&autoplay=1';
+                isPlaying = true;
+                startProgress();
+            }
+            updatePlayButton();
+        }
+
+        function updatePlayButton() {
+            const btn = document.getElementById('playBtn');
+            btn.innerHTML = isPlaying ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play ml-1"></i>';
+        }
+
+        function startProgress() {
+            clearInterval(progressInterval);
+            let progress = 0;
+            const progressBar = document.getElementById('progressBar');
+            
+            progressInterval = setInterval(function() {
+                progress += 0.5;
+                if (progress > 100) progress = 0;
+                progressBar.style.width = progress + '%';
+                
+                const current = Math.floor((progress / 100) * 225);
+                const mins = Math.floor(current / 60);
+                const secs = current % 60;
+                document.getElementById('currentTime').textContent = 
+                    mins + ':' + (secs < 10 ? '0' : '') + secs + ' / 3:45';
+            }, 1000);
+        }
+
+        // FLAPPY BIRD GAME - 60FPS OPTIMIZED
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        
+        let gameRunning = false;
+        let bird = { x: 60, y: 300, velocity: 0, width: 30, height: 24 };
+        let pipes = [];
+        let hearts = [];
+        let score = 0;
+        let animationId;
+        
+        const GAME_SPEED = 2;
+        const GRAVITY = 0.4;
+        const JUMP_STRENGTH = -7;
+        const PIPE_WIDTH = 50;
+        const PIPE_GAP = 180;
+
+        function resetGame() {
+            bird = { x: 60, y: 300, velocity: 0, width: 30, height: 24 };
+            pipes = [];
+            hearts = [];
+            score = 0;
+            gameRunning = false;
+            
+            document.getElementById('gameUI').classList.remove('hidden');
+            document.getElementById('winScreen').classList.add('hidden');
+            document.getElementById('heartCount').textContent = '0/3 ❤️';
+            
+            if (animationId) cancelAnimationFrame(animationId);
+            draw();
+        }
+
+        function startGame() {
+            document.getElementById('gameUI').classList.add('hidden');
+            gameRunning = true;
+            spawnPipe();
+            gameLoop();
+        }
+
+        let lastSpawn = 0;
+        function spawnPipe() {
+            if (!gameRunning) return;
+            
+            const minHeight = 60;
+            const maxHeight = canvas.height - PIPE_GAP - minHeight - 60;
+            const topHeight = Math.floor(Math.random() * (maxHeight - minHeight) + minHeight);
+            
+            pipes.push({
+                x: canvas.width,
+                topHeight: topHeight,
+                bottomY: topHeight + PIPE_GAP
+            });
+
+            if (Math.random() > 0.4 && hearts.length < 3) {
+                hearts.push({
+                    x: canvas.width + PIPE_WIDTH/2,
+                    y: topHeight + PIPE_GAP/2,
+                    collected: false,
+                    floatOffset: Math.random() * Math.PI * 2
+                });
+            }
+
+            setTimeout(spawnPipe, 2000);
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            update();
+            draw();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            bird.velocity += GRAVITY;
+            bird.y += bird.velocity;
+
+            if (bird.y + bird.height/2 > canvas.height - 40) {
+                gameOver();
+                return;
+            }
+            
+            if (bird.y - bird.height/2 < 0) {
+                bird.y = bird.height/2;
+                bird.velocity = 0;
+            }
+
+            // Update pipes
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                const pipe = pipes[i];
+                pipe.x -= GAME_SPEED;
+
+                const birdLeft = bird.x - bird.width/2 + 4;
+                const birdRight = bird.x + bird.width/2 - 4;
+                const birdTop = bird.y - bird.height/2 + 4;
+                const birdBottom = bird.y + bird.height/2 - 4;
+
+                const pipeLeft = pipe.x;
+                const pipeRight = pipe.x + PIPE_WIDTH;
+
+                if (birdRight > pipeLeft && birdLeft < pipeRight) {
+                    if (birdTop < pipe.topHeight || birdBottom > pipe.bottomY) {
+                        gameOver();
+                        return;
+                    }
+                }
+
+                if (pipe.x + PIPE_WIDTH < -50) {
+                    pipes.splice(i, 1);
+                }
+            }
+
+            // Update hearts
+            for (let i = hearts.length - 1; i >= 0; i--) {
+                const heart = hearts[i];
+                heart.x -= GAME_SPEED;
+                heart.floatOffset += 0.05;
+                const heartY = heart.y + Math.sin(heart.floatOffset) * 8;
+                
+                const dx = bird.x - heart.x;
+                const dy = bird.y - heartY;
+                const distance = Math.sqrt(dx*dx + dy*dy);
+                
+                if (distance < 30 && !heart.collected) {
+                    heart.collected = true;
+                    score++;
+                    document.getElementById('heartCount').textContent = score + '/3 ❤️';
+                    createParticles(heart.x, heartY);
+                    
+                    if (score >= 3) {
+                        winGame();
+                        return;
+                    }
+                }
+
+                if (heart.x < -30) {
+                    hearts.splice(i, 1);
+                }
+            }
+        }
+
+        let particles = [];
+        function createParticles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 20
+                });
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            drawCloud(100, 80, 30);
+            drawCloud(320, 120, 25);
+
+            // Pipes
+            ctx.fillStyle = '#ff6b9d';
+            ctx.strokeStyle = '#ff4785';
+            ctx.lineWidth = 2;
+            
+            pipes.forEach(function(pipe) {
+                ctx.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.topHeight);
+                ctx.strokeRect(pipe.x, 0, PIPE_WIDTH, pipe.topHeight);
+                ctx.fillRect(pipe.x - 3, pipe.topHeight - 15, PIPE_WIDTH + 6, 15);
+                ctx.strokeRect(pipe.x - 3, pipe.topHeight - 15, PIPE_WIDTH + 6, 15);
+                
+                const bottomHeight = canvas.height - 40 - pipe.bottomY;
+                ctx.fillRect(pipe.x, pipe.bottomY, PIPE_WIDTH, bottomHeight);
+                ctx.strokeRect(pipe.x, pipe.bottomY, PIPE_WIDTH, bottomHeight);
+                ctx.fillRect(pipe.x - 3, pipe.bottomY, PIPE_WIDTH + 6, 15);
+                ctx.strokeRect(pipe.x - 3, pipe.bottomY, PIPE_WIDTH + 6, 15);
+            });
+
+            // Hearts
+            ctx.font = '20px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            hearts.forEach(function(heart) {
+                if (!heart.collected) {
+                    const heartY = heart.y + Math.sin(heart.floatOffset) * 8;
+                    ctx.fillText('❤️', heart.x, heartY);
+                }
+            });
+
+            // Bird - Fixed rotation
+            ctx.save();
+            ctx.translate(bird.x, bird.y);
+            
+            let rotation = Math.min(Math.max(bird.velocity * 0.04, -0.4), 0.4);
+            ctx.rotate(rotation);
+            
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🐦', 0, 2);
+            ctx.restore();
+
+            // Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                if (p.life > 0) {
+                    ctx.fillStyle = 'rgba(255, 107, 157, ' + (p.life / 20) + ')';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+                } else {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Ground
+            ctx.fillStyle = '#ff69b4';
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+            
+            ctx.fillStyle = '#ff1493';
+            ctx.fillRect(20, canvas.height - 70, 30, 30);
+            ctx.fillRect(60, canvas.height - 90, 40, 50);
+            ctx.fillRect(110, canvas.height - 60, 25, 20);
+            ctx.fillRect(180, canvas.height - 80, 35, 40);
+            ctx.fillRect(240, canvas.height - 65, 30, 25);
+            ctx.fillRect(300, canvas.height - 85, 35, 45);
+        }
+
+        function drawCloud(x, y, size) {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.2, y, size * 1.1, 0, Math.PI * 2);
+            ctx.arc(x + size * 2, y, size * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function jump() {
+            if (gameRunning) {
+                bird.velocity = JUMP_STRENGTH;
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('gameUI').classList.remove('hidden');
+            document.querySelector('#gameUI p:first-child').textContent = 'Try Again!';
+            document.querySelector('#startBtn').textContent = 'RESTART';
+        }
+
+        function winGame() {
+            gameRunning = false;
+            document.getElementById('winScreen').classList.remove('hidden');
+            triggerConfetti();
+        }
+
+        // Input handling
+        canvas.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+            jump();
+        });
+        
+        canvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            jump();
+        }, {passive: false});
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space' && document.getElementById('game').classList.contains('active')) {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        // Initial draw
+        draw();
+    </script>
+</body>
+</html>
